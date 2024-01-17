@@ -1,5 +1,9 @@
 # `safe-bootstrap` downloader
 
+*Disclaimer: This is not an officially supported Google product.*
+
+*License: Apache 2.0; see [`LICENSE`](LICENSE) for details.*
+
 ## Objective
 
 Construct a command-line utility to safely download an (installation) script
