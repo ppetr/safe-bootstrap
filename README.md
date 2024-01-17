@@ -1,53 +1,65 @@
-# New Project Template
+# `safe-bootstrap` downloader
 
-This repository contains a template that can be used to seed a repository for a
-new Google open source project.
+## Objective
 
-See [go/releasing](http://go/releasing) (available externally at
-https://opensource.google/documentation/reference/releasing) for more information about
-releasing a new Google open source project.
+Construct a command-line utility to safely download an (installation) script
+from the Internet that verifies it with a cryptographic check-sum before running
+it.
 
-This template uses the Apache license, as is Google's default.  See the
-documentation for instructions on using alternate license.
+## Background
 
-## How to use this template
+There is widespread malpractice of suggesting users to run a script, usually an
+installation script, downloaded from the Internet. For
+[example](https://www.rust-lang.org/tools/install):
 
-1. Clone it from GitHub.
-    * There is no reason to fork it.
-1. Create a new local repository and copy the files from this repo into it.
-1. Modify README.md and docs/contributing.md to represent your project, not the
-   template project.
-1. Develop your new project!
-
-``` shell
-git clone https://github.com/google/new-project
-mkdir my-new-thing
-cd my-new-thing
-git init
-cp -r ../new-project/* ../new-project/.github .
-git add *
-git commit -a -m 'Boilerplate for new Google open source project'
+```sh
+curl https://sh.rustup.rs | sh
 ```
 
-## Source Code Headers
+If such a website is compromised, it can easily be used to distribute malware to
+users and go unnoticed for a long period of time.
 
-Every file containing source code must include copyright and license
-information. This includes any JS/CSS files that you might be serving out to
-browsers. (This is to help well-intentioned people avoid accidental copying that
-doesn't comply with the license.)
+There have also been security attacks on web-servers that modified the returned
+content based on whether it's being supervised by a human or piped for
+execution.
 
-Apache header:
+## Requirements
 
-    Copyright 2022 Google LLC
+The main argument to the program is a
+[magnet link](https://en.wikipedia.org/w/index.php?title=Magnet_URI_scheme&oldid=1189117009)
+that identifies the content to be downloaded. An
+`[xt](https://en.wikipedia.org/w/index.php?title=Magnet_URI_scheme&oldid=1189117009#Exact_Topic_(xt)`)
+parameter with a hash is mandatory, other parameters are optional. Example:
 
-    Licensed under the Apache License, Version 2.0 (the "License");
-    you may not use this file except in compliance with the License.
-    You may obtain a copy of the License at
+```
+safe-bootstrap magnet:?xt=urn:btih:c12fe1c06bba254a9dc9f519b335aa7c1367a88a
+```
 
-        https://www.apache.org/licenses/LICENSE-2.0
+or
 
-    Unless required by applicable law or agreed to in writing, software
-    distributed under the License is distributed on an "AS IS" BASIS,
-    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-    See the License for the specific language governing permissions and
-    limitations under the License.
+```
+safe-bootstrap \
+  magnet:?xt=urn:btih:c12fe1c06bba254a9dc9f519b335aa7c1367a88a&xs=https://foo/bar
+```
+
+-   **downloads** the content into a file, either from a provided HTTP(S) URL or
+    [Bittorrent DHT](https://w.wiki/8qgV) network (depending on which parameters
+    of the magnet link are set),
+-   **verifies** the cryptographic hash,
+-   marks the file as an executable and **runs** it.
+
+Optionally the program is run
+[without network access](https://unix.stackexchange.com/a/83348/22339) to ensure
+that it doesn't download any more, possibly insecure content over the network.
+
+## Design ideas
+
+The program can be implemented as a thin C++ wrapper over
+[https://aria2.github.io/manual/en/html/libaria2.html](https://aria2.github.io/manual/en/html/libaria2.html)
+that downloads content into a suitable directory (such as
+~/.cache/safe-bootstrap/<hash>) and executes it from there.
+
+## Contributions
+
+Please see [Code of Conduct](docs/code-of-conduct.md) and
+[Contributing](docs/contributing.md).
